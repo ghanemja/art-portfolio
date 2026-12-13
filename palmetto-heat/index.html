@@ -987,7 +987,7 @@ function clearWanted(msg){stars=0;evadeT=0;seenT=0;everSeen=false;bustT=0;if(msg
 function startGame(){phase='find';document.body.classList.add('on');$('intro').style.display='none';
   obj('Steal the orange <b>Solano RS</b> parked on Coral Boulevard.');big('HOT WIRE<small>Coral Boulevard, golden hour</small>',2.6)}
 function enterCar(c){player.car=c;player.mesh.visible=false;camOff=0;
-  if(c.locked){phase=phase==='find'?'hotwire':phase;c.hotwiring=true;hot=0;if(phase!=='hotwire'){c.hotwiring=true}obj('Hotwire it. Mash <b>E</b> before somebody notices.')}
+  if(c.locked){phase=phase==='find'?'hotwire':phase;c.hotwiring=true;hot=0;if(phase!=='hotwire'){c.hotwiring=true}obj('Hotwiring the ignition…')}
   else{engineOn=true;afterEnter()}}
 function afterEnter(){if(phase==='hotwire'||phase==='find')phase='toMeet'}
 function exitCar(){const c=player.car;if(!c||Math.abs(c.vf)>3)return;const lx=Math.cos(c.h),lz=-Math.sin(c.h);player.x=c.x+lx*1.9;player.z=c.z+lz*1.9;player.h=c.h;player.car=null;player.mesh.visible=true;camYaw=c.h;hitWorld(player,.4)}
@@ -1113,11 +1113,11 @@ function update(dt){
   if(live&&player.car){thr=(upK?1:0)-(dn?1:0);st=(rt?1:0)-(lf?1:0);hb=k('Space');if(wiring||phase==='countdown'){thr=Math.min(thr,0);st=0}}
   eLock-=dt;ramCool-=dt;pedCool-=dt;
   if(pressedE&&live&&eLock<=0){
-    if(wiring){hot+=.11;shake=.15;if(Math.random()<.5)beep(200+Math.random()*900,.05,.05)}
+    if(wiring){}
     else if(player.car){if(phase!=='countdown')exitCar()}
     else{const c=nearCar();if(c)enterCar(c)}}
   pressedE=false;
-  if(wiring){hot=Math.max(0,hot-dt*.22);ui.bar.style.width=(hot*100)+'%';if(hot>=1){eLock=1;engineOn=true;player.car.locked=false;big('HOTWIRED',1.4);beep(120,.4,.2);afterEnter();wanted(Math.max(1,stars),'Vehicle theft reported on Coral Boulevard.')}}
+  if(wiring){const h0=hot;hot=Math.min(1,hot+dt/2.2);if(Math.floor(hot*9)!==Math.floor(h0*9)){shake=.12;beep(200+Math.random()*900,.05,.05)}ui.bar.style.width=(hot*100)+'%';if(hot>=1){eLock=1;engineOn=true;player.car.locked=false;big('HOTWIRED',1.4);beep(120,.4,.2);afterEnter();wanted(Math.max(1,stars),'Vehicle theft reported on Coral Boulevard.')}}
   // cars
   for(const c of cars){if(c.off)continue;let ct=0,cs=0,ch=false;
     if(c===player.car){ct=thr;cs=st;ch=hb}
@@ -1180,7 +1180,7 @@ function update(dt){
   if(ring.visible){placeRing(ring,playerRace.idx);placeRing(ring2,(playerRace.idx+1)%CP.length);ring.scale.setScalar(1+Math.sin(T*5)*.03)}
   // hints
   if(!live)hint('');
-  else if(wiring)hint('Mash <kbd>E</kbd>');
+  else if(wiring)hint('Hotwiring…');
   else if(bustT>.15)hint('Move! The cops are boxing you in.');
   else if(!player.car){const c=nearCar();hint(c?(c.locked?`Press <kbd>E</kbd> to steal the ${c.model}`:`Press <kbd>E</kbd> to get in`):'')}
   else if(phase==='toMeet'&&stars>0&&Math.hypot(player.car.x-MEET[0],player.car.z-MEET[1])<30)hint('The crews won\'t race with cops around.');
