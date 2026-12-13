@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Palmetto Heat</title>
-<meta name="claude:search" content="Palmetto Heat is an original 3D browser driving game set in a sunset beach city with palm trees, pastel hotels and neon signs. You hotwire a parked classic sports coupé, follow GPS arrows on the minimap, shake off police chases with wanted stars and a helicopter, then street race three rivals in exotic sports cars for two laps. It plays like an open-world crime or street-racing game, with a chase camera, GPS minimap, speedometer, drifting and a cinematic busted scene.">
+<meta name="claude:search" content="Palmetto Heat is an original 3D browser driving game set in a sunset beach city with palm trees, pastel hotels and neon signs. You steal any car on the block, from a classic coupé to a hatchback, follow GPS arrows on the minimap, shake off police chases with wanted stars and a helicopter, then street race three rivals in exotic sports cars for two laps. It plays like an open-world crime or street-racing game, with a chase camera, GPS minimap, speedometer, drifting and a cinematic busted scene.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Pacifico&display=swap" rel="stylesheet">
 <style>
@@ -61,6 +61,10 @@ kbd{font:700 13px Barlow;background:#fff;color:#1a0d16;border-radius:4px;padding
 #intro h1{font:clamp(58px,12vw,136px)/.9 Anton,Impact,sans-serif;margin:0;text-shadow:0 0 34px rgba(255,61,139,.55)}
 #intro .tag{font:clamp(26px,4vw,40px) Pacifico,cursive;color:var(--pink);margin:2px 0 12px}
 #intro p{max-width:62ch;margin:0 0 16px;opacity:.92}
+#intro .btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#intro button.alt{background:transparent;border:2px solid #fff}
+#intro button.link{background:none;font:600 15px Barlow;padding:8px 6px;text-decoration:underline;min-height:44px}
+#cred{max-width:90ch;margin-top:10px;font-size:13px;opacity:.8}#cred a{color:#fff}
 .keys{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin-bottom:22px}
 button{font:26px Anton,Impact,sans-serif;letter-spacing:.5px;padding:10px 34px;border:0;border-radius:6px;background:var(--pink);color:#fff;cursor:pointer;min-height:48px}
 button:disabled{opacity:.55;cursor:wait}
@@ -108,18 +112,18 @@ button.alt{background:rgba(255,255,255,.14)}
 <div id="intro">
   <h1>PALMETTO HEAT</h1>
   <div class="tag">Hot Wire</div>
-  <p>Golden hour on Coral Boulevard. An orange Solano RS, a hand-built classic coupé, is sitting at the curb with nobody watching. Hotwire it, shake the cops, roll up to the street meet by the beach and take on three crews in their exotics for two laps around the city.</p>
+  <p>Steal a car, lose the cops, win the street race.</p>
   <div class="keys">
     <span><kbd>W A S D</kbd> walk / drive</span>
     <span><kbd>E</kbd> steal, enter, exit</span>
     <span><kbd>Space</kbd> handbrake drift</span>
     <span><kbd>Shift</kbd> sprint</span>
     <span><kbd>C</kbd> camera</span>
-    <span><kbd>R</kbd> restart race</span>
+    <span><kbd>R</kbd> race now</span>
     <span>Drag to look around</span>
   </div>
-  <div><button id="play" disabled>Loading city…</button></div>
-  <div class="note">An original mini-game in the open-world crime and street-racing genre. Places and car names are made up. The classic coupé uses a fan-made 3D model, with all badges removed. The player and officer characters are free sample models from the three.js project. Not affiliated with any game studio or car maker.</div>
+  <div class="btns"><button id="play" disabled>Loading city…</button><button id="raceNow" class="alt" disabled>Race now</button><button id="credBtn" class="link" type="button">Credits</button></div>
+  <div id="cred" hidden>3D models: <a href="https://sketchfab.com/3d-models/1965-ford-mustang-coupe-289-6dabbc4f29ca48ed92bdf24e3e50f12b">1965 coupé</a> and <a href="https://sketchfab.com/3d-models/2017-kia-picanto-gt-line-8fa81f7e068f4d3ab625c214360f8e4e">2017 hatchback</a> by Ddiaz Design (CC BY-NC-SA 4.0) · <a href="https://sketchfab.com/3d-models/simca-1000-1966-02c56ede165c4991a59438d6c387835c">1966 saloon</a> by Configcars / maxipub (CC BY 4.0) · <a href="https://sketchfab.com/3d-models/orion-skylark-gt-b1cc3110ed6e41248b0ccadb28e41e54">Orion Skylark GT</a> by dark_igorek (CC BY 4.0) · classic coupé, a fan-made model · characters from the three.js examples. Badges removed; all models re-encoded and recoloured.</div>
 </div>
 
 <script type="importmap">
@@ -782,6 +786,20 @@ const assets=Promise.allSettled([loadGLB('car.json'),loadGLB('hero.json'),loadGL
   if(mi.status==='fulfilled'&&so.status==='fulfilled'){try{hero=makeHero(mi.value,so.value);const old=player.mesh;hero.g.position.copy(old.position);hero.g.rotation.y=old.rotation.y;hero.g.visible=old.visible;old.visible=false;scene.remove(old);player.mesh=hero.g;
     for(let i=0;i<2;i++)officers.push(makeOfficer(so.value))}catch(e){console.error(e);hero=null}}
   else console.warn('character models',mi.reason||so.reason)});
+
+// downloaded cars parked along the curb near the start: any of them can be stolen and raced
+const LOT=[{f:'car-mustang.json',type:'strada',name:'Mesa 289',z:-341,len:4.6,ry:0,maxV:63,accel:15.5},
+  {f:'car-skylark.json',type:'vantor',name:'Lark GT',z:-318.5,len:4.6,ry:-Math.PI/2,maxV:66,accel:16},
+  {f:'car-simca.json',type:'sedan',name:'Mille',z:-311,len:3.8,ry:0,maxV:46,accel:11},
+  {f:'car-picanto.json',type:'sedan',name:'Pico GT',z:-304,len:3.6,ry:0,maxV:49,accel:12.5}];
+for(const o of LOT){const c=makeCar(o.type,0x888888,-263.6,o.z,0,{maxV:o.maxV,accel:o.accel});c.model=o.name;c.g.visible=false;o.car=c}
+function skinGeneric(c,gl,o){for(const ch of c.body.children)ch.visible=false;for(const [sp] of c.spin)sp.parent.parent.visible=false;
+  const m=gl.scene,wrap=new THREE.Group();wrap.add(m);m.rotation.y=o.ry;wrap.updateMatrixWorld(true);
+  let b=new THREE.Box3().setFromObject(wrap);const k=o.len/Math.max(b.max.z-b.min.z,1e-6);m.scale.multiplyScalar(k);wrap.updateMatrixWorld(true);b=new THREE.Box3().setFromObject(wrap);
+  const ct=b.getCenter(new THREE.Vector3());m.position.set(-ct.x,-b.min.y,-ct.z);
+  m.traverse(n=>{if(n.isMesh){n.castShadow=true;const mats=Array.isArray(n.material)?n.material:[n.material];for(const mt of mats)if(mt.map)mt.map.anisotropy=4}});
+  c.body.add(wrap);c.spin=[];c.front=[];c.lod=[];c.far=undefined;c.g.visible=true}
+const lotLoaded=Promise.allSettled(LOT.map(o=>loadGLB(o.f).then(gl=>skinGeneric(o.car,gl,o)))).then(rs=>rs.forEach((r,i)=>{if(r.status!=='fulfilled'){console.warn('car',LOT[i].f,r.reason);LOT[i].car.g.visible=true}}));
 function animPlayer(sp,dt){if(hero)hero.anim(sp,dt);else animPerson(player.mesh,sp,dt)}
 
 const CP=[[-270,60],[-270,270],[-90,270],[90,270],[90,0],[90,-270],[-90,-270],[-270,-270],[-270,-150]];
@@ -985,7 +1003,7 @@ function wanted(lvl,msg){lvl=Math.min(5,lvl);if(lvl<=stars)return;stars=lvl;evad
 function clearWanted(msg){stars=0;evadeT=0;seenT=0;everSeen=false;bustT=0;if(msg)toast(msg);for(const c of police)if(!c.off){c.cop.leave=true;c.cop.leaveT=0;const P=pos();c.cop.goal={x:-P.x*.2+(Math.random()-.5)*400,z:-P.z+(Math.random()-.5)*200};c.cop.node=null}}
 
 function startGame(){phase='find';document.body.classList.add('on');$('intro').style.display='none';
-  obj('Steal the orange <b>Solano RS</b> parked on Coral Boulevard.');big('HOT WIRE<small>Coral Boulevard, golden hour</small>',2.6)}
+  obj('Steal a car on Coral Boulevard. The orange <b>Solano RS</b> is the quickest.');big('HOT WIRE<small>Coral Boulevard, golden hour</small>',2.6)}
 function enterCar(c){player.car=c;player.mesh.visible=false;camOff=0;
   if(c.locked){phase=phase==='find'?'hotwire':phase;c.hotwiring=true;hot=0;if(phase!=='hotwire'){c.hotwiring=true}obj('Hotwiring the ignition…')}
   else{engineOn=true;afterEnter()}}
@@ -997,7 +1015,7 @@ function gridUp(){const c=player.car;fade(true);setTimeout(()=>{
   racers.forEach(r=>{r.ai.idx=0;r.ai.stuck=0;r.ai.rev=0;r.race={lap:0,idx:0,done:false,time:0};r.maxV=r.ai.base});
   Object.assign(playerRace,{lap:0,idx:0,done:false,time:0});raceHeat=false;
   phase='countdown';cd=3.99;raceT=0;ui.res.style.display='none';camOff=0;fade(false)},380)}
-function restartRace(){if(!['race','done','countdown','free'].includes(phase))return;
+function restartRace(){if(phase==='intro'||bust)return;ui.hot.style.display='none';
   clearWanted();for(const c of police)despawn(c);heli.on=false;heli.g.visible=false;
   if(!player.car||player.car.kind==='racer'||player.car.locked){player.car=mission;mission.locked=false;player.mesh.visible=false;engineOn=true}
   gridUp()}
@@ -1163,16 +1181,16 @@ function update(dt){
   // cop lights
   const {nc,nd}=copLights(P);
   // story phases
-  if(phase==='find'){arrow.visible=!player.car;arrow.position.set(mission.x,2.6+Math.sin(T*3)*.25,mission.z);arrow.rotation.y=T*2;obj('Steal the orange <b>Solano RS</b> parked on Coral Boulevard.')}
+  if(phase==='find'){arrow.visible=!player.car;arrow.position.set(mission.x,2.6+Math.sin(T*3)*.25,mission.z);arrow.rotation.y=T*2;obj('Steal a car on Coral Boulevard. The orange <b>Solano RS</b> is the quickest.')}
   else arrow.visible=false;
-  if(phase==='toMeet'){if(stars>0)obj('Cops on your tail. <b>Lose them</b> before you roll up to the meet.');else obj('Clear. Get to the <b>street meet</b> by the beach.');
+  if(phase==='toMeet'){if(stars>0)obj('Cops on your tail. <b>Lose them</b> before you roll up to the meet.');else obj('Clear. Get to the <b>street meet</b> by the beach, or press <b>R</b> to race now.');
     beam.visible=stars===0;if(stars===0&&player.car&&!player.car.locked&&Math.hypot(player.car.x-MEET[0],player.car.z-MEET[1])<18){phase='grid';gridUp()}}
   else beam.visible=false;
   if(phase==='countdown'){obj('Two laps. Hit every ring. Winner keeps the car.');const prev=Math.ceil(cd);cd-=dt;const now=Math.ceil(cd);if(now!==prev&&now>0&&now<=3){big(String(now),.9);beep(440,.2)}
     if(cd<=0){phase='race';big('GO!',1);beep(880,.45,.2);raceT=0}}
   if(phase==='race'){raceT+=dt;obj(stars?'Win the race. Don\'t get <b>busted</b>.':'Follow the pink rings.');
-    if(!raceHeat&&raceT>6){raceHeat=true;wanted(Math.max(stars,2),'Street race reported on Coral Boulevard. All units respond.')}
-    const c=CP[playerRace.idx];if(Math.hypot(P.x-c[0],P.z-c[1])<15){playerRace.idx=(playerRace.idx+1)%CP.length;beep(1200,.08,.08);if(playerRace.idx===0){playerRace.lap++;if(playerRace.lap>=LAPS)finish();else big('FINAL LAP',1.4)}}}
+    if(!raceHeat&&raceT>4){raceHeat=true;wanted(Math.max(stars,2),'Street race reported on Coral Boulevard. All units respond.')}
+    const c=CP[playerRace.idx];if(Math.hypot(P.x-c[0],P.z-c[1])<15){playerRace.idx=(playerRace.idx+1)%CP.length;beep(1200,.08,.08);if(playerRace.idx===0){playerRace.lap++;if(playerRace.lap>=LAPS)finish();else{big('FINAL LAP',1.4);wanted(Math.max(stars,3),'Air unit joining the pursuit.')}}}}
   if(phase==='done')obj(stars?'Now <b>lose the cops</b>.':'Cruise around, or press <b>R</b> to race again.');
   if(phase==='free')obj(stars?'<b>Lose the cops</b>.':'Busted. You\'re out of the race. Press <b>R</b> to race again.');
   for(const r of racers)if(r.race&&!r.race.done&&r.race.lap>=LAPS){r.race.done=true;r.race.time=raceT}
@@ -1184,6 +1202,7 @@ function update(dt){
   else if(bustT>.15)hint('Move! The cops are boxing you in.');
   else if(!player.car){const c=nearCar();hint(c?(c.locked?`Press <kbd>E</kbd> to steal the ${c.model}`:`Press <kbd>E</kbd> to get in`):'')}
   else if(phase==='toMeet'&&stars>0&&Math.hypot(player.car.x-MEET[0],player.car.z-MEET[1])<30)hint('The crews won\'t race with cops around.');
+  else if(phase!=='race'&&phase!=='countdown'&&Math.abs(player.car.vf)<2)hint('Press <kbd>E</kbd> to get out and pick another car');
   else hint('');
   ui.hot.style.display=wiring?'block':'none';
   // car visuals
@@ -1228,7 +1247,9 @@ function nearCar(){let best=null,bd=3.6;for(const c of cars){if(c.off||c.kind===
 player.mesh.position.set(player.x,slabY(player.x,player.z),player.z);
 obj('');hint('');
 requestAnimationFrame(frame);
-const pb=$('play');pb.textContent='Loading cars and people…';Promise.race([assets,new Promise(r=>setTimeout(r,25000))]).then(()=>{pb.disabled=false;pb.textContent='Play';pb.focus()});
+const pb=$('play'),rn=$('raceNow');pb.textContent='Loading cars and people…';Promise.race([Promise.all([assets,lotLoaded]),new Promise(r=>setTimeout(r,25000))]).then(()=>{pb.disabled=rn.disabled=false;pb.textContent='Play';pb.focus()});
+rn.addEventListener('click',()=>{initAudio();startGame();restartRace()});
+$('credBtn').addEventListener('click',()=>{$('cred').hidden=!$('cred').hidden});
 window.__game={render:()=>composer.render(),busted,get bust(){return bust},get hero(){return hero},mission,assets,route:roadRoute,wanted,clearWanted,get phase(){return phase},get stars(){return stars},player,cars,police,heli,step:(n,d)=>{for(let i=0;i<n;i++)update(d)},setCam:(x,y,z,lx,ly,lz)=>{camera.position.set(x,y,z);camera.lookAt(lx,ly,lz);composer.render()}};
 </script>
 <script>
