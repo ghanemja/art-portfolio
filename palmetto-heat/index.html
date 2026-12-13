@@ -772,11 +772,12 @@ function makeHero(mi,so){const m=mi.scene,g=new THREE.Group();g.add(m);m.scale.s
   const sb=mi.animations.find(a=>a.name==='SambaDance');if(sb){A.Dance=mx.clipAction(sb);A.Dance.play()}
   for(const k in A){w[k]=k==='Idle'?1:0;A[k].setEffectiveWeight(w[k])}
   g.visible=false;scene.add(g);
-  return {g,B,A,dance:false,hands:0,anim(sp,dt){const tw={};for(const k in A)tw[k]=0;
+  return {g,B,A,dance:false,hands:0,twist:Math.PI,anim(sp,dt){const tw={};for(const k in A)tw[k]=0;
       if(sp<.1)tw[this.dance&&A.Dance?'Dance':'Idle']=1;else tw[sp<5?'Walk':'Run']=1;
       for(const k in A){w[k]+=(tw[k]-w[k])*Math.min(1,dt*9);A[k].setEffectiveWeight(w[k])}
       if(A.Walk)A.Walk.timeScale=Math.max(.7,sp/2.1);if(A.Run)A.Run.timeScale=Math.max(.8,sp/6.6);
-      mx.update(dt);if(this.hands>0){g.updateMatrixWorld(true);poseArms(B,g,.8,.6,.12,this.hands,[.12,1,.06])}}}}
+      mx.update(dt);if(this.hands>0){g.updateMatrixWorld(true);poseArms(B,g,.8,.6,.12,this.hands,[.12,1,.06]);
+        for(const [sd,sg] of [['Left',1],['Right',-1]]){const f=B['mixamorig'+sd+'ForeArm'],h=B['mixamorig'+sd+'Hand'];if(!f||!h)continue;_q1.setFromAxisAngle(_v3.set(0,1,0),this.twist*sg*this.hands*.5);f.quaternion.multiply(_q1);h.quaternion.multiply(_q1)}}}}}
 let hero=null;const officers=[];
 function makeOfficer(so){const g=new THREE.Group(),m=skClone(so.scene);m.rotation.y=Math.PI;g.add(m);const {B}=rigOf(m);const mx=new THREE.AnimationMixer(m),A={};m.position.set(0,0,0);
   for(const n of ['Idle','Walk']){const c=so.animations.find(a=>a.name===n);if(c){A[n]=mx.clipAction(c);A[n].play();A[n].setEffectiveWeight(n==='Idle'?1:0)}}
@@ -834,6 +835,20 @@ const heli=(()=>{const g=new THREE.Group(),m=new THREE.MeshPhysicalMaterial({col
 const heliSpot=new THREE.SpotLight(0xf4f8ff,9,0,.17,.45,0);scene.add(heliSpot,heliSpot.target);heliSpot.visible=false;
 const coneMesh=new THREE.Mesh(new THREE.ConeGeometry(1,1,28,1,true).translate(0,-.5,0),new THREE.MeshBasicMaterial({color:0xdde8ff,transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));coneMesh.visible=false;scene.add(coneMesh);
 const copRed=new THREE.PointLight(0xff2030,0,40,1.5),copBlue=new THREE.PointLight(0x2050ff,0,40,1.5);scene.add(copRed,copBlue);
+
+/* ---------- tyre tracks in the sand ---------- */
+const TM_N=6000,tmIM=(()=>{const tex=ctex(32,64,(x,w,h)=>{x.fillStyle='#5a5a5a';x.fillRect(0,0,w,h);x.fillStyle='#fff';for(let j=1;j<h;j+=5)x.fillRect(3,j,w-6,3);x.fillStyle='#000';x.fillRect(0,0,2,h);x.fillRect(w-2,0,2,h)},false);
+  const m=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x4a3626,alphaMap:tex,transparent:true,opacity:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),TM_N);
+  m.count=0;m.frustumCulled=false;m.renderOrder=1;scene.add(m);return m})();
+let tmI=0;const tmM=new THREE.Matrix4(),tmQ=new THREE.Quaternion(),tmP=new THREE.Vector3(),tmS=new THREE.Vector3(),tmY=new THREE.Vector3(0,1,0);
+function tireMarks(){let dirty=false;
+  for(const c of cars){if(c.off||!c.g.visible)continue;if(c.x>-291||Math.abs(c.vf)<.6){c.tmx=undefined;continue}
+    if(c.tmx===undefined){c.tmx=c.x;c.tmz=c.z;continue}
+    const dx=c.x-c.tmx,dz=c.z-c.tmz,d=Math.hypot(dx,dz);if(d<.35)continue;c.tmx=c.x;c.tmz=c.z;
+    const fx=Math.sin(c.h),fz=Math.cos(c.h),lx=Math.cos(c.h),lz=-Math.sin(c.h),mh=Math.atan2(dx,dz),wheels=c.slip>2.5?[[-1.15,.74],[-1.15,-.74],[1.2,.74],[1.2,-.74]]:[[-1.15,.74],[-1.15,-.74]];
+    for(const [ax,sd] of wheels){const x=c.x+fx*ax+lx*sd-dx/2,z=c.z+fz*ax+lz*sd-dz/2;if(x>-292)continue;const y=slabY(x,z);if(y<-.42)continue;
+      tmM.compose(tmP.set(x,y+.012,z),tmQ.setFromAxisAngle(tmY,mh),tmS.set(.32,1,d+.06));tmIM.setMatrixAt(tmI,tmM);tmI=(tmI+1)%TM_N;tmIM.count=Math.min(TM_N,tmIM.count+1);dirty=true}}
+  if(dirty)tmIM.instanceMatrix.needsUpdate=true}
 
 /* ---------- markers ---------- */
 const pinkGlow=new THREE.MeshBasicMaterial({color:glow(0xff3d8b,2.5),toneMapped:false,transparent:true,opacity:.9});
@@ -1211,6 +1226,7 @@ function update(dt){
     c.body.rotation.x+=((-clamp(c.acc,-30,20)*.003)-c.body.rotation.x)*Math.min(1,dt*6);
     const lat=c.steer*Math.min(1,Math.abs(c.vf)/30);c.body.rotation.z+=((lat*.05)-c.body.rotation.z)*Math.min(1,dt*5);
     c.tm.color.copy(glow(0xff1030,(c.thr<0&&c.vf>1)||c.hb?7:2.2))}
+  tireMarks();
   // camera
   if(phase==='intro'){const a=Math.sin(T*.08);camPos.set(-258.5+a*.5,.85+a*.05,-319.8-a*.8);camLook.set(-265.4,1.0,-324.3);camera.position.copy(camPos);camera.lookAt(camLook);camera.fov=55}
   else if(player.car){const c=player.car;if(!drag)camOff*=Math.exp(-dt*1.5);const yaw=c.h+camOff,sp=Math.abs(c.vf),dist=(camFar?11:7.2)+sp*.05,hgt=(camFar?4.4:2.5)+sp*.01;
@@ -1227,7 +1243,7 @@ function update(dt){
   // audio
   if(au){const c=player.car,now=ac.currentTime;
     if(c&&engineOn&&!c.locked){const v=Math.abs(c.vf),gear=Math.min(6,Math.floor(v/12)),r=(v-gear*12)/12,rpm=(phase==='countdown'?(upK?.9:.15):.18+r*.8)+gear*.04;
-      const f=46+rpm*130;au.o1.frequency.setTargetAtTime(f,now,.05);au.o2.frequency.setTargetAtTime(f*.5,now,.05);au.f.frequency.setTargetAtTime(400+rpm*1900+(c.thr>0?600:0),now,.08);au.g.gain.setTargetAtTime(.05+(c.thr>0?.05:0)+rpm*.03,now,.1);
+      const f=46+rpm*130;au.o1.frequency.setTargetAtTime(f,now,.05);au.o2.frequency.setTargetAtTime(f*.5,now,.05);au.f.frequency.setTargetAtTime(400+rpm*1900+(c.thr>0?600:0),now,.08);au.g.gain.setTargetAtTime(.032+(c.thr>0?.03:0)+rpm*.018,now,.1);
       au.screech.gain.setTargetAtTime(clamp((c.slip-4)/10,0,1)*.12*(v>6?1:0),now,.05);au.wind.gain.setTargetAtTime(clamp(v/60,0,1)*.05,now,.2)}
     else{au.g.gain.setTargetAtTime(0,now,.2);au.screech.gain.setTargetAtTime(0,now,.1);au.wind.gain.setTargetAtTime(0,now,.2)}
     au.surf.gain.setTargetAtTime(phase==='intro'?0:clamp(1-(P.x+300)/80,0,1)*(.05+Math.sin(T*.6)*.025),now,.3);
